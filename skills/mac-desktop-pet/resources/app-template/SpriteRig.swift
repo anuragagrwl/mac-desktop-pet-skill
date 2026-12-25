@@ -89,6 +89,8 @@ final class SpriteRig {
             ("09_sleep.png", "sleep"),
             ("10_held.png", "held"),
             ("grab_dig.png", "grab_dig"),
+            ("grab_dig_1.png", "grab_dig_1"),
+            ("grab_dig_2.png", "grab_dig_2"),
             ("trick_paw.png", "trick_paw"),
             ("trick_beg.png", "trick_beg"),
             ("trick_play_dead.png", "trick_play_dead"),
@@ -314,27 +316,42 @@ final class SpriteRig {
 
     func draw(in ctx: CGContext, bounds: CGRect, action: Action, t: Double, left: Bool, trick: Trick? = nil, grabbingDownload: Bool = false, carriedImage: CGImage? = nil, carriedCount: Int = 0) {
         ctx.clear(bounds)
-        let (baseFrame, nextFrame, blend, fromSeq) = selectFrames(action: action, t: t, trick: trick)
-        let frameOpt: SpriteFrame? = (grabbingDownload && poses["grab_dig"] != nil) ? poses["grab_dig"] : baseFrame
-        guard let frame = frameOpt else { return }
+        var (baseFrame, nextFrame, blend, fromSeq) = selectFrames(action: action, t: t, trick: trick)
+        if grabbingDownload {
+            let p = min(1.0, max(0.0, t / 0.95))
+            if p >= 0.80, let happy = poses["sit_happy"] {
+                baseFrame = happy; nextFrame = nil; blend = 0
+            } else if let d1 = poses["grab_dig_1"], let d2 = poses["grab_dig_2"] {
+                let stroke = (t / 0.14).truncatingRemainder(dividingBy: 2.0)
+                let first = stroke < 1.0
+                let frac = stroke - floor(stroke)
+                baseFrame = first ? d1 : d2
+                nextFrame = first ? d2 : d1
+                blend = frac > 0.65 ? (frac - 0.65) / 0.35 : 0
+            } else if let d = poses["grab_dig"] {
+                baseFrame = d; nextFrame = nil; blend = 0
+            }
+        }
+        guard let frame = baseFrame else { return }
 
         var m = motionTransform(action: action, t: t, fromSequence: fromSeq, trick: trick)
         if grabbingDownload {
-            // Subtle playful 3-beat pawing bounce using the dedicated grab_dig pose + triumphant pop-up
+            // Crisp 2-frame alternating paw-digging with subtle forward energy + happy pop-up
             let p = min(1.0, max(0.0, t / 0.95))
-            if p < 0.78 {
-                let dig = abs(sin((p / 0.78) * 3.0 * .pi))
-                m = (sin((p / 0.78) * 6.0 * .pi) * 2.0, -dig * 3.5, 1.0 + dig * 0.03, 1.0 - dig * 0.04, -dig * 0.04, false)
+            if p < 0.80 {
+                let dig = abs(sin(t / 0.14 * .pi))
+                m = (0, -dig * 2.0, 1.0 + dig * 0.018, 1.0 - dig * 0.022, 0, false)
             } else {
-                let a = (p - 0.78) / 0.22
+                let a = (p - 0.80) / 0.20
                 let pop = sin(a * .pi)
-                m = (0, pop * 10.0, 1.0 - pop * 0.04, 1.0 + pop * 0.06, 0, false)
+                m = (0, pop * 11.0, 1.0 - pop * 0.04, 1.0 + pop * 0.06, 0, false)
             }
         }
         let pad: CGFloat = bounds.width * 0.06
         let drawSize = bounds.width - pad * 2
-        // Align walk/run paws to the exact same ground line as sit (eliminates vertical pop)
-        let groundAlignY: CGFloat = (!grabbingDownload && (action == .walk || action == .run)) ? (-drawSize * 0.055) : 0
+        // Align walk/run/dig paws to the exact same ground line as sit (eliminates vertical pop)
+        let isLowStance = (action == .walk || action == .run) || (grabbingDownload && t / 0.95 < 0.80)
+        let groundAlignY: CGFloat = isLowStance ? (-drawSize * 0.055) : 0
 
         ctx.saveGState()
         ctx.interpolationQuality = .high
@@ -357,7 +374,7 @@ final class SpriteRig {
             drawRect = CGRect(x: -drawSize / 2, y: 0, width: drawSize, height: drawSize)
         }
 
-        if !grabbingDownload, let nf = nextFrame, blend > 0.01 {
+        if let nf = nextFrame, blend > 0.01 {
             ctx.setAlpha(CGFloat(1.0 - blend))
             ctx.draw(frame.image, in: drawRect)
             ctx.setAlpha(CGFloat(blend))

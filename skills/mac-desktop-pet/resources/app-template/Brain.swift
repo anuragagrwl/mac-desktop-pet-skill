@@ -194,7 +194,7 @@ final class Brain {
         next(Senses(cursorX: x))
     }
 
-    var fps: Double { action.fps }
+    var fps: Double { deliveryPhase == .grabbing ? 30 : action.fps }
 
     func favouriteX(in s: Senses) -> Double {
         let hi = max(s.minX, s.maxX)
