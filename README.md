@@ -2,6 +2,11 @@
 
 An AI agent skill that turns a photo of **your own pet** (dog, cat, bunny, bird, etc.) into a lightweight, native **macOS 13+ Swift/AppKit desktop virtual pet** — complete with 14 transparent pixel-locked poses, smooth 60 fps walking, a Dock-style Downloads fan, physical Dock download-fetching, and illustrated tricks.
 
+![Example Shih Tzu Desktop Pet — Light & Dark Wallpapers](docs/hero_sheet.png)
+
+### Illustrated Tricks & Dock Download-Digging
+![Petting, Digging Downloads, Give Paw, Sit Pretty, and Play Dead](docs/tricks_and_dig_grid.png)
+
 ## What the Generated Mac App Does
 - **Lives quietly at the bottom of your screen** above other apps without ever stealing keyboard focus; clicks on transparent space pass straight through (pixel-accurate alpha-mask hit-testing).
 - **Calm, natural rhythm:** Faces inward toward your work, breathes/blinks while sitting, naps when you step away, greets you when you return, and auto-hides during full-screen apps (including notched MacBooks).
