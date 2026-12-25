@@ -286,23 +286,22 @@ final class Brain {
             pendingDeliveryCount += count
             return
         }
-        // Already mid-delivery: fold into one delivery with updated count
-        if deliveryPhase != .none {
+        // If already actively fetching/digging/delivering, fold into the active trip with updated count
+        if deliveryPhase == .fetching || deliveryPhase == .grabbing || deliveryPhase == .delivering {
             deliveryCount += count
-            if deliveryPhase == .presenting { presentTimeLeft = 10.0 }
             return
         }
 
         deliveryCount = count
         headingToBed = false
-        let focus = streak >= Tuning.focusAfter
-        if memory.quietMode || focus {
+        if memory.quietMode {
             deliveryPhase = .waitingInCorner
+            presentTimeLeft = 30.0
             let bed = favouriteX(in: s)
             if abs(x - bed) > 25 {
-                plan = [.go(bed, run: false), .act(.sit, 60.0)]
+                plan = [.go(bed, run: false), .act(.sit, 30.0)]
             } else {
-                plan = [.act(.sit, 60.0)]
+                plan = [.act(.sit, 30.0)]
             }
             next(s)
         } else {
@@ -397,7 +396,7 @@ final class Brain {
 
         // Active download delivery handling
         if deliveryPhase == .fetching, let goal = target {
-            let speed = 152.0 * s.scale * dt
+            let speed = 260.0 * s.scale * dt
             if abs(goal - x) <= speed {
                 x = goal
                 target = nil
@@ -424,7 +423,7 @@ final class Brain {
         }
 
         if deliveryPhase == .delivering, let goal = target {
-            let speed = 78.0 * s.scale * dt
+            let speed = 115.0 * s.scale * dt
             let g = min(max(goal, s.minX), hi)
             if abs(g - x) <= speed {
                 x = g
@@ -460,6 +459,12 @@ final class Brain {
                     x = g; target = nil; begin(.sit)
                 } else {
                     x += g > x ? speed : -speed
+                }
+            } else {
+                presentTimeLeft -= dt
+                if presentTimeLeft <= 0 {
+                    deliveryPhase = .none
+                    deliveryCount = 0
                 }
             }
             x = min(max(x, s.minX), hi)

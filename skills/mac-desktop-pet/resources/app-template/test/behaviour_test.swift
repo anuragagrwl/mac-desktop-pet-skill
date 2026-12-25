@@ -160,13 +160,13 @@ import Foundation
         let db = Brain(x: 500, memory: Memory(favourite: 0.85), random: rnd)
         db.onNewDownload(count: 3, senses: ds, visible: true)
         check(db.deliveryPhase == .fetching && db.deliveryCount == 3 && !db.isCarryingDownload,
-              "starts fetching toward Dock Downloads icon with count=3")
-        // Advance ~2.6s: arrives at Downloads icon (x=880) and enters .grabbing dip
-        for _ in 0..<52 { db.update(0.05, ds) }
-        check(db.deliveryPhase == .grabbing && abs(db.x - 880) < 10,
-              "pauses and dips at Downloads icon (phase=\(db.deliveryPhase), x=\(Int(db.x)))")
-        // Advance ~7s: finishes grab, trots back carrying to beside cursor (x=395), now presenting
-        for _ in 0..<150 { db.update(0.05, ds) }
+              "starts fetching toward Dock Downloads icon with count=3 (no file shown yet)")
+        // Advance ~1.6s: sprints quickly to Downloads icon (x=880) and enters .grabbing dig (still no file shown!)
+        for _ in 0..<32 { db.update(0.05, ds) }
+        check(db.deliveryPhase == .grabbing && !db.isCarryingDownload && abs(db.x - 880) < 10,
+              "digs at Downloads icon before showing file (phase=\(db.deliveryPhase), x=\(Int(db.x)))")
+        // Advance ~5.5s: finishes dig, pops file into mouth, trots back beside cursor (x=395), now presenting
+        for _ in 0..<115 { db.update(0.05, ds) }
         check(db.deliveryPhase == .presenting && db.isCarryingDownload && abs(db.x - 395) < 10,
               "delivers beside pointer (not under it) and presents (phase=\(db.deliveryPhase), x=\(Int(db.x)))")
         // Ignore for 11 seconds -> drops delivery and heads back to corner
@@ -174,17 +174,17 @@ import Foundation
         check(db.deliveryPhase == .none && !db.isCarryingDownload,
               "ignored delivery times out after ~10s and returns to corner")
 
-        // 13. Focus (10+ min) and Quiet Mode wait in corner instead of coming over
+        // 13. Quiet Mode waits in corner holding download; normal mode fetches even after 10+ min
         let qb = Brain(x: 800, memory: Memory(favourite: 0.85, quietMode: true), random: rnd)
         qb.onNewDownload(count: 1, senses: ds, visible: true)
         check(qb.deliveryPhase == .waitingInCorner && qb.isCarryingDownload,
               "Quiet Mode waits in corner holding download")
 
-        let fb = Brain(x: 800, memory: Memory(favourite: 0.85, quietMode: false), random: rnd)
-        for _ in 0..<700 { fb.update(1.0, ds) } // > 10 min work streak
+        let fb = Brain(x: 500, memory: Memory(favourite: 0.85, quietMode: false), random: rnd)
+        for _ in 0..<700 { fb.update(1.0, ds) }
         fb.onNewDownload(count: 1, senses: ds, visible: true)
-        check(fb.deliveryPhase == .waitingInCorner && fb.isCarryingDownload,
-              "Focused work (10+ min) waits in corner holding download")
+        check(fb.deliveryPhase == .fetching && !fb.isCarryingDownload,
+              "Active download fetches from Dock when Quiet Mode is off")
 
         // 14. Hiding mid-delivery holds delivery until visible again
         let hb = Brain(x: 800, memory: Memory(favourite: 0.85), random: rnd)
